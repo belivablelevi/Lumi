@@ -49,8 +49,9 @@ test("the Lumi pill waits for the page head to scroll off, offers only what's re
   await expect(pill).toHaveCount(0);
   await scrollTo((await headBottom()) + 40);
   await expect(pill).toBeVisible();
-  // The price is set, but it isn't on sale yet: the pill shows the price and offers launch news.
-  await expect(pill.getByText(/^\$\d+\.\d{2} CAD$/)).toBeVisible();
+  // The price is hidden until launch: the pill shows the status instead and offers launch news.
+  await expect(pill.getByText("Coming soon")).toBeVisible();
+  await expect(pill.getByText(/\$\d/)).toHaveCount(0);
   await expect(pill.getByRole("link", { name: /^Notify me/ })).toHaveAttribute("href", "/launches#pocket-first-run");
   const axe = await new AxeBuilder({ page }).include("aside").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
@@ -72,7 +73,8 @@ test("unknown pages get a friendly 404", async ({ page }) => {
 
 test("the shipped catalogue sells nothing yet and says so", async ({ page }) => {
   await page.goto("/products/pocket-lumi");
-  await expect(page.getByText(/\$\d+\.\d{2} CAD/).first()).toBeVisible();
+  await expect(page.getByText("Price to be announced").first()).toBeVisible();
+  expect(await page.content()).not.toMatch(/\$\d+\.\d{2}|"priceCurrency"|\\?"amount\\?":/);
   await expect(page.getByRole("button", { name: /pre-order|add to cart/i })).toHaveCount(0);
   await expect(page.getByText("Launch emails are coming soon").first()).toBeVisible();
   await expect(page.getByText("To be confirmed").first()).toBeVisible();
